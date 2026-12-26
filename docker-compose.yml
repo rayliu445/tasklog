@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: tasklog-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tasklog
+      MYSQL_USER: tasklog
+      MYSQL_PASSWORD: tasklog
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./task-center-service/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  task-center-service:
+    build:
+      context: .
+      dockerfile: task-center-service/Dockerfile
+    container_name: tasklog-center
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/tasklog?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: tasklog
+      SPRING_DATASOURCE_PASSWORD: tasklog
+      TASKLOG_OSS_LOCAL_DIR: /data/oss
+      TASKLOG_OSS_BASE_URL: http://localhost:18081
+    ports:
+      - "18081:8081"
+    volumes:
+      - oss_data:/data/oss
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    container_name: tasklog-order
+    environment:
+      TASKLOG_CENTER_URL: http://task-center-service:8081
+      TASKLOG_OSS_LOCAL_DIR: /data/oss
+    ports:
+      - "18082:8082"
+    volumes:
+      - oss_data:/data/oss
+    depends_on:
+      - task-center-service
+
+volumes:
+  mysql_data:
+  oss_data:

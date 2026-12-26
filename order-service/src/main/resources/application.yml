@@ -1,0 +1,12 @@
+server:
+  port: 8082
+
+tasklog:
+  center:
+    url: ${TASKLOG_CENTER_URL:http://localhost:8081}
+  oss:
+    local-dir: ${TASKLOG_OSS_LOCAL_DIR:./data/oss}
+
+logging:
+  level:
+    com.company.order: INFO
